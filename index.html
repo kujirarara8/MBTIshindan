@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>推し活MBTI診断</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Space+Grotesk:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f1a;
+    --card: #181828;
+    --card2: #1e1e32;
+    --border: rgba(255,255,255,0.07);
+    --text: #f0eeff;
+    --muted: #8880b0;
+    --E: #4f8ef7;
+    --I: #a06cf7;
+    --N: #f7a04f;
+    --S: #4fc8f7;
+    --F: #f74f8e;
+    --T: #4ff7b4;
+    --J: #f7e24f;
+    --P: #f76c4f;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 70% 50% at 10% 0%, rgba(79,142,247,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 60% at 90% 100%, rgba(247,79,142,0.07) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .container {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 24px 16px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── Header ── */
+  .header {
+    text-align: center;
+    padding: 40px 0 32px;
+    animation: fadeUp .7s ease both;
+  }
+
+  .header-tag {
+    display: inline-block;
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 20px;
+    padding: 5px 16px;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    font-family: 'Space Grotesk', sans-serif;
+    margin-bottom: 20px;
+  }
+
+  .header h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(26px, 6vw, 42px);
+    font-weight: 800;
+    line-height: 1.2;
+    margin-bottom: 10px;
+    letter-spacing: -1px;
+  }
+
+  .mbti-letters {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .ml {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 8px;
+  }
+  .ml.e { color: var(--E); background: rgba(79,142,247,0.12); }
+  .ml.n { color: var(--N); background: rgba(247,160,79,0.12); }
+  .ml.f { color: var(--F); background: rgba(247,79,142,0.12); }
+  .ml.p { color: var(--P); background: rgba(247,108,79,0.12); }
+
+  .header-sub {
+    font-size: 13.5px;
+    color: var(--muted);
+    line-height: 2;
+    margin-bottom: 28px;
+  }
+
+  /* dimension preview */
+  .dim-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+
+  .dim-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .dim-vs {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .dim-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .btn-start {
+    background: linear-gradient(135deg, var(--E), var(--F));
+    border: none;
+    border-radius: 14px;
+    padding: 18px;
+    color: white;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    width: 100%;
+    transition: all .3s ease;
+    box-shadow: 0 6px 30px rgba(79,142,247,0.25);
+    letter-spacing: 1px;
+  }
+  .btn-start:hover { transform: translateY(-2px); box-shadow: 0 10px 36px rgba(79,142,247,0.35); }
+
+  /* ── Progress ── */
+  .progress-wrap { margin-bottom: 20px; }
+
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  .dim-indicator {
+    display: flex;
+    gap: 4px;
+  }
+
+  .dim-pip {
+    width: 28px;
+    height: 5px;
+    border-radius: 10px;
+    background: var(--border);
+    transition: background .4s ease;
+  }
+  .dim-pip.active { background: var(--E); }
+
+  /* ── Question Card ── */
+  .question-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px 22px;
+    margin-bottom: 16px;
+    animation: slideUp .4s cubic-bezier(.4,0,.2,1) both;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .q-accent-bar {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: 20px 20px 0 0;
+  }
+
+  .q-dim-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    font-family: 'Space Grotesk', sans-serif;
+    margin-bottom: 14px;
+  }
+
+  .q-icon { font-size: 30px; display: block; margin-bottom: 10px; }
+
+  .q-text {
+    font-size: 17px;
+    font-weight: 900;
+    line-height: 1.65;
+    margin-bottom: 22px;
+  }
+
+  /* Choices */
+  .choices { display: flex; flex-direction: column; gap: 9px; }
+
+  .choice-btn {
+    background: rgba(255,255,255,0.03);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 13px 16px;
+    text-align: left;
+    color: var(--text);
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .2s ease;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    line-height: 1.55;
+  }
+
+  .choice-btn:hover { background: rgba(255,255,255,0.06); transform: translateX(3px); }
+  .choice-btn.selected { transform: translateX(3px); }
+
+  .choice-mark {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,0.2);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 900;
+    transition: all .2s ease;
+  }
+
+  .nav-wrap { display: flex; justify-content: flex-end; margin-top: 14px; }
+
+  .btn-next {
+    background: linear-gradient(135deg, var(--E), var(--F));
+    border: none;
+    border-radius: 12px;
+    padding: 13px 28px;
+    color: white;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all .25s ease;
+    letter-spacing: 1px;
+  }
+  .btn-next:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(79,142,247,0.3); }
+  .btn-next:disabled { background: var(--card2); color: var(--muted); cursor: not-allowed; }
+
+  /* ── Result ── */
+  .result-wrap { animation: fadeUp .6s ease both; }
+
+  /* Big MBTI display */
+  .mbti-display {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px 24px 28px;
+    text-align: center;
+    margin-bottom: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .mbti-display::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(79,142,247,0.08) 0%, transparent 70%);
+  }
+
+  .res-label {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  .mbti-big {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .mbti-letter-big {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(36px, 8vw, 56px);
+    font-weight: 800;
+    width: clamp(54px, 12vw, 76px);
+    height: clamp(54px, 12vw, 76px);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: popIn .5s cubic-bezier(.34,1.56,.64,1) both;
+  }
+
+  .mbti-letter-big:nth-child(1) { animation-delay: .1s; }
+  .mbti-letter-big:nth-child(2) { animation-delay: .2s; }
+  .mbti-letter-big:nth-child(3) { animation-delay: .3s; }
+  .mbti-letter-big:nth-child(4) { animation-delay: .4s; }
+
+  .res-emoji { font-size: 52px; display: block; margin-bottom: 10px; animation: bounceIn .6s cubic-bezier(.34,1.56,.64,1) .5s both; }
+
+  .res-title {
+    font-size: clamp(18px, 4vw, 26px);
+    font-weight: 900;
+    margin-bottom: 4px;
+  }
+
+  .res-subtitle {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'Space Grotesk', sans-serif;
+    letter-spacing: 2px;
+    margin-bottom: 18px;
+  }
+
+  /* Dimension bars */
+  .dim-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 6px;
+  }
+
+  .dim-bar-row {
+    display: grid;
+    grid-template-columns: 28px 1fr 28px;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dim-bar-letter {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 800;
+    text-align: center;
+  }
+
+  .dim-bar-track {
+    height: 7px;
+    background: rgba(255,255,255,0.07);
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .dim-bar-fill {
+    height: 100%;
+    border-radius: 10px;
+    transition: width 1s cubic-bezier(.4,0,.2,1) .6s;
+  }
+
+  /* Description card */
+  .desc-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px 20px;
+    margin-bottom: 12px;
+  }
+
+  .desc-section-title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: var(--muted);
+    font-family: 'Space Grotesk', sans-serif;
+    margin-bottom: 10px;
+  }
+
+  .desc-text {
+    font-size: 13.5px;
+    line-height: 2;
+    color: rgba(240,238,255,0.85);
+  }
+
+  /* Trait chips */
+  .trait-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 14px;
+  }
+
+  .t-chip {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.04);
+    color: var(--text);
+  }
+
+  /* Compatible */
+  .compat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 14px;
+  }
+
+  .compat-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .compat-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+  .compat-badge {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 6px;
+    min-width: 48px;
+    text-align: center;
+  }
+
+  .btn-retry {
+    background: transparent;
+    border: 1.5px solid rgba(255,255,255,0.15);
+    border-radius: 14px;
+    padding: 16px;
+    color: var(--muted);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    width: 100%;
+    transition: all .25s ease;
+    letter-spacing: 1px;
+  }
+  .btn-retry:hover { border-color: var(--E); color: var(--E); }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(.5); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  @keyframes bounceIn {
+    from { transform: scale(.3) rotate(-15deg); opacity: 0; }
+    to { transform: scale(1) rotate(0); opacity: 1; }
+  }
+
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header" id="header">
+    <div class="header-tag">OSHI-KATSU MBTI</div>
+    <div class="mbti-letters">
+      <span class="ml e">E</span>
+      <span class="ml n">N</span>
+      <span class="ml f">F</span>
+      <span class="ml p">P</span>
+    </div>
+    <h1>推し活中の<br>あなたのMBTI</h1>
+    <p class="header-sub">
+      推し活中のあなたは何タイプ？<br>
+      全8問で本当の「推し活人格」が明らかに🔍
+    </p>
+    <div class="dim-grid">
+      <div class="dim-item">
+        <div class="dim-dot" style="background:var(--E)"></div>
+        <div class="dim-vs"><span style="color:var(--E)">E</span> / <span style="color:var(--I)">I</span> 発信 vs 潜伏</div>
+      </div>
+      <div class="dim-item">
+        <div class="dim-dot" style="background:var(--N)"></div>
+        <div class="dim-vs"><span style="color:var(--N)">N</span> / <span style="color:var(--S)">S</span> 妄想 vs リアル</div>
+      </div>
+      <div class="dim-item">
+        <div class="dim-dot" style="background:var(--F)"></div>
+        <div class="dim-vs"><span style="color:var(--F)">F</span> / <span style="color:var(--T)">T</span> 感情 vs 考察</div>
+      </div>
+      <div class="dim-item">
+        <div class="dim-dot" style="background:var(--J)"></div>
+        <div class="dim-vs"><span style="color:var(--J)">J</span> / <span style="color:var(--P)">P</span> 計画 vs 衝動</div>
+      </div>
+    </div>
+    <button class="btn-start" onclick="startQuiz()">診断スタート →</button>
+  </div>
+
+  <!-- Quiz -->
+  <div id="quiz" class="hidden">
+    <div class="progress-wrap">
+      <div class="progress-info">
+        <span id="dim-name-top">E / I</span>
+        <div class="dim-indicator" id="dim-pips"></div>
+      </div>
+    </div>
+    <div class="question-card" id="question-card">
+      <div class="q-accent-bar" id="q-bar"></div>
+      <div class="q-dim-badge" id="q-badge"></div>
+      <span class="q-icon" id="q-icon"></span>
+      <div class="q-text" id="q-text"></div>
+      <div class="choices" id="choices"></div>
+    </div>
+    <div class="nav-wrap">
+      <button class="btn-next" id="btn-next" onclick="nextQuestion()" disabled>つぎへ →</button>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div id="result" class="hidden">
+    <div class="result-wrap">
+      <div class="mbti-display">
+        <div class="res-label">YOUR OSHI-KATSU MBTI</div>
+        <div class="mbti-big" id="mbti-big"></div>
+        <span class="res-emoji" id="res-emoji"></span>
+        <div class="res-title" id="res-title"></div>
+        <div class="res-subtitle" id="res-subtitle"></div>
+        <div class="dim-bars" id="dim-bars"></div>
+      </div>
+
+      <div class="desc-card">
+        <div class="desc-section-title">PERSONALITY</div>
+        <div class="desc-text" id="res-desc"></div>
+        <div class="trait-chips" id="res-chips"></div>
+      </div>
+
+      <div class="compat-card" id="compat-card">
+        <div class="desc-section-title" style="margin-bottom:4px">COMPATIBILITY</div>
+      </div>
+
+      <button class="btn-retry" onclick="resetQuiz()">もう一度診断する</button>
+    </div>
+  </div>
+
+</div>
+<script>
+// Colors per dimension
+const dimColors = { E:'#4f8ef7', I:'#a06cf7', N:'#f7a04f', S:'#4fc8f7', F:'#f74f8e', T:'#4ff7b4', J:'#f7e24f', P:'#f76c4f' };
+
+// 8 questions, 2 per dimension (EI, NS, FT, JP)
+const questions = [
+  // E/I ─────────────────────────────────────────────
+  {
+    dim: 'EI', icon: '🎤',
+    text: 'ライブが終わった！あなたが真っ先にしたいのは？',
+    choices: [
+      { text: '推し友と合流して感想を語り合う。まだまだいける！', score: {EI:1} },
+      { text: 'ひとりで余韻に浸りたい。誰とも話したくない', score: {EI:-1} },
+      { text: 'SNSで感想ツイートを投下。共感がほしい', score: {EI:1} },
+      { text: 'こっそりメモに感情を書き留めて、帰宅して泣く', score: {EI:-1} },
+    ]
+  },
+  {
+    dim: 'EI', icon: '📣',
+    text: '推しの情報をゲットしたとき、まず何をする？',
+    choices: [
+      { text: '推し友やSNSに即シェア。みんなに知らせたい！', score: {EI:1} },
+      { text: 'まずひとりで受け止める。情報は自分だけの宝', score: {EI:-1} },
+      { text: '布教ポストを作って発信する', score: {EI:1} },
+      { text: 'フォルダに保存して静かに鑑賞する', score: {EI:-1} },
+    ]
+  },
+  // N/S ─────────────────────────────────────────────
+  {
+    dim: 'NS', icon: '💭',
+    text: '推しの新曲を聴いた。あなたの頭の中は？',
+    choices: [
+      { text: '「このシーンのBGMに使ったら……」と妄想が止まらない', score: {NS:1} },
+      { text: '「このメロディーが最高」「この音が好き」と感覚で楽しむ', score: {NS:-1} },
+      { text: '歌詞の深読み・世界観の考察が始まる', score: {NS:1} },
+      { text: 'とにかく何度もリピートして体で覚える', score: {NS:-1} },
+    ]
+  },
+  {
+    dim: 'NS', icon: '🌠',
+    text: '推しのことを「語る」とき、どっちが近い？',
+    choices: [
+      { text: '「推しの深層心理は〜」「もしかしてこの発言は〜」と考察', score: {NS:1} },
+      { text: '「あのライブのあの瞬間が最高だった！」と具体体験を語る', score: {NS:-1} },
+      { text: '「推しとこんなシチュに……」と妄想を語り出す', score: {NS:1} },
+      { text: 'グッズや写真を見せながら「これを見て！」と伝える', score: {NS:-1} },
+    ]
+  },
+  // F/T ─────────────────────────────────────────────
+  {
+    dim: 'FT', icon: '😭',
+    text: '推しが感動的なスピーチをしていた。あなたは？',
+    choices: [
+      { text: '気づいたら号泣してた。感情が追いつかない', score: {FT:1} },
+      { text: '「この言葉はあのエピソードと繋がってる」と分析してた', score: {FT:-1} },
+      { text: '「こんなに頑張ってたんだ……」と感情移入が止まらない', score: {FT:1} },
+      { text: 'まず内容をメモ。後で感想をまとめる', score: {FT:-1} },
+    ]
+  },
+  {
+    dim: 'FT', icon: '🔍',
+    text: '推しが炎上・批判を受けた。あなたの行動は？',
+    choices: [
+      { text: 'まず悲しい・悔しいで頭がいっぱいになる', score: {FT:1} },
+      { text: '冷静に状況整理。事実確認してから判断する', score: {FT:-1} },
+      { text: '推しを守りたくて感情的にポストしてしまいそう', score: {FT:1} },
+      { text: '証拠を集めて論理的に反論を考える', score: {FT:-1} },
+    ]
+  },
+  // J/P ─────────────────────────────────────────────
+  {
+    dim: 'JP', icon: '📅',
+    text: 'ライブ・イベントの予定管理、あなたはどっち？',
+    choices: [
+      { text: 'カレンダーに全部登録済み。遠征計画も完璧', score: {JP:1} },
+      { text: '気づいたら申し込み忘れてた……（よくある）', score: {JP:-1} },
+      { text: '発売日のリマインダーを何重にも設定してある', score: {JP:1} },
+      { text: '「なんとかなるっしょ」精神で当日動く', score: {JP:-1} },
+    ]
+  },
+  {
+    dim: 'JP', icon: '💸',
+    text: 'グッズ購入、あなたのスタイルは？',
+    choices: [
+      { text: '「今月の推し活予算」を決めて計画的に使う', score: {JP:1} },
+      { text: '気づいたら衝動買い。通帳は見ないようにしてる', score: {JP:-1} },
+      { text: '重複チェックして、リスト管理してから買う', score: {JP:1} },
+      { text: '「推しのためだから……」という謎理論で全部買う', score: {JP:-1} },
+    ]
+  },
+];
+
+// 16 MBTI types
+const types = {
+  ENFP: { emoji:'🌈', title:'熱量MAX 布教戦士', subtitle:'THE PASSIONATE CAMPAIGNER', desc:'推しへの熱量がとにかくすごい！感情のまま行動して、気づいたら周りも沼に引き込んでいる天然布教型。妄想力も高く、推しの新しい可能性を常に見つけ出す。「この推し最高じゃない！？」が口癖。', chips:['#布教戦士', '#感情爆発系', '#熱量で語る', '#天然沼らせ'], compat:[ {type:'INFJ', emoji:'💜', label:'相性◎'}, {type:'INTJ', emoji:'⚡', label:'沼注意'} ] },
+  ENTP: { emoji:'⚡', title:'考察×議論 論客型', subtitle:'THE DEBATE ANALYST', desc:'推しに関する考察・議論が大好き。「なぜこの演出なのか」「この発言の真意は」を語り出したら止まらない。布教力も高く、論理で人を沼に落とすタイプ。オタトークが一番輝く人。', chips:['#考察魔', '#語り出したら止まらない', '#論理で布教', '#議論好き'], compat:[ {type:'INFJ', emoji:'💜', label:'相性◎'}, {type:'ISFJ', emoji:'⚡', label:'沼注意'} ] },
+  ENFJ: { emoji:'👑', title:'推し活 カリスマリーダー', subtitle:'THE OSHI LEADER', desc:'オタ仲間を引っ張る推し活のリーダー的存在。イベント企画・布教活動・みんなをまとめるのが得意。推しへの愛を周りにも広げたい気持ちが強く、コミュニティを盛り上げる。', chips:['#推し活リーダー', '#オタ仲間大切', '#企画得意', '#みんなで盛り上がりたい'], compat:[ {type:'INFP', emoji:'💜', label:'相性◎'}, {type:'ISTP', emoji:'⚡', label:'沼注意'} ] },
+  ENTJ: { emoji:'🎯', title:'戦略的 推し活エリート', subtitle:'THE STRATEGIC FAN', desc:'推し活を「プロジェクト」として管理。遠征計画・グッズ予算・スケジュールを完璧に把握し、効率的に最大限の推し活をこなす。「勝ちに行く推し活」をするタイプ。', chips:['#推し活の効率化', '#計画完璧', '#グッズ管理徹底', '#勝ちに行く'], compat:[ {type:'INFP', emoji:'💜', label:'相性◎'}, {type:'ISFP', emoji:'⚡', label:'沼注意'} ] },
+  INFP: { emoji:'🌙', title:'深い妄想 感情詩人型', subtitle:'THE DREAMING IDEALIST', desc:'推しへの感情が誰よりも深く、繊細。妄想・二次創作・推しへの感情を言語化するのが得意。鍵アカで誰にも見せない感情日記をつけていそう。推しのことを「一番理解している」という確信がある。', chips:['#深い妄想', '#感情詩人', '#鍵アカ民', '#推しのことは私が一番わかる'], compat:[ {type:'ENFJ', emoji:'💜', label:'相性◎'}, {type:'ENTJ', emoji:'⚡', label:'沼注意'} ] },
+  INTP: { emoji:'🔭', title:'孤高の考察 研究者型', subtitle:'THE LONE THEORIST', desc:'推しの考察・分析を誰にも見せずにひとりで深める孤高タイプ。「Wikiより詳しい自信がある」人。感情より理論で推しを語り、推しに関するデータ・情報の整理が趣味のよう。', chips:['#孤高の考察', '#Wikiより詳しい', '#データ収集', '#ひとり深掘り'], compat:[ {type:'ENTJ', emoji:'💜', label:'相性◎'}, {type:'ESFJ', emoji:'⚡', label:'沼注意'} ] },
+  INFJ: { emoji:'🌺', title:'深層共感 見守り型', subtitle:'THE EMPATHIC GUARDIAN', desc:'推しの感情・表情の機微を誰よりも敏感に感じ取る。「あの時の推しはこう感じていた」という確信がある。静かな情熱を持ち、推しのことを深く理解して陰から見守る。', chips:['#共感力MAX', '#推しの感情がわかる', '#深い洞察', '#静かな情熱'], compat:[ {type:'ENFP', emoji:'💜', label:'相性◎'}, {type:'ENTP', emoji:'⚡', label:'沼注意'} ] },
+  INTJ: { emoji:'🏰', title:'緻密な戦略家 記録型', subtitle:'THE MASTERMIND ARCHIVIST', desc:'推しに関する情報を体系的に整理・記録し、長期的な推し活戦略を持つ。感情よりも「推しを正しく理解すること」を重視。誰も気づかない考察を静かに積み上げる職人。', chips:['#緻密な記録', '#長期戦略', '#誰も気づかない考察', '#孤高のアーキビスト'], compat:[ {type:'ENFP', emoji:'💜', label:'相性◎'}, {type:'ESFP', emoji:'⚡', label:'沼注意'} ] },
+  ESFP: { emoji:'🎉', title:'現地命！ 全力感情型', subtitle:'THE LIVE SENSATION', desc:'現地・リアルな体験を何より大切にするタイプ。ライブでは誰よりも全力で盛り上がり、その瞬間の感動を体で受け取る。グッズも手に取って愛でるのが好き。推し活で一番輝く。', chips:['#現地命', '#感情全開', '#ライブの申し子', '#その場の熱を全身で受け取る'], compat:[ {type:'ISFJ', emoji:'💜', label:'相性◎'}, {type:'INTJ', emoji:'⚡', label:'沼注意'} ] },
+  ESTP: { emoji:'🔥', title:'突撃行動！ 衝動派', subtitle:'THE SPONTANEOUS STRIKER', desc:'思い立ったら即行動。衝動遠征・衝動買い・気づいたら最前列にいるタイプ。計画より感覚で動き、その場のノリで最大の推し活をこなす。「とりあえず行く！」が信条。', chips:['#突撃遠征', '#衝動買い常習犯', '#ノリで最前', '#行動が全て'], compat:[ {type:'ISFJ', emoji:'💜', label:'相性◎'}, {type:'INFJ', emoji:'⚡', label:'沼注意'} ] },
+  ESFJ: { emoji:'💕', title:'みんなで盛り上がる 絆型', subtitle:'THE COMMUNITY BUILDER', desc:'推し活はみんなでするもの！オタ仲間との絆を大切にし、グループでの推し活を楽しむ。誰かが落ち込んでいたら支えて、コミュニティ全体を温かくする。推し活界の太陽。', chips:['#推し活はチームで', '#オタ仲間が宝', '#コミュニティの太陽', '#みんなの相談役'], compat:[ {type:'ISFP', emoji:'💜', label:'相性◎'}, {type:'INTP', emoji:'⚡', label:'沼注意'} ] },
+  ESTJ: { emoji:'📋', title:'完璧管理 推し活番長', subtitle:'THE ORGANIZED CAPTAIN', desc:'推し活の全てを管理・把握している番長タイプ。グッズリスト・スケジュール・予算まで完璧に整理。周りのオタ友の予定も把握していて、情報を配給するポジションにいる。', chips:['#スケジュール完璧', '#グッズリスト管理', '#情報局長', '#推し活番長'], compat:[ {type:'ISFP', emoji:'💜', label:'相性◎'}, {type:'INFP', emoji:'⚡', label:'沼注意'} ] },
+  ISFP: { emoji:'🌸', title:'ひとりで静かに 愛でる型', subtitle:'THE QUIET ADMIRER', desc:'推しのことを誰にも邪魔されずにひとりで愛でるのが至福。グッズを並べる・写真を眺める・映像を繰り返し見る。感情は深いのに外には出さない。推しを独占する静かな愛情型。', chips:['#ひとり推し活', '#静かに愛でる', '#感情は内側に', '#グッズを愛でる'], compat:[ {type:'ESFJ', emoji:'💜', label:'相性◎'}, {type:'ENTJ', emoji:'⚡', label:'沼注意'} ] },
+  ISTP: { emoji:'🗂️', title:'クール収集 データ管理型', subtitle:'THE DATA COLLECTOR', desc:'推しに関するデータ・情報を淡々と収集・整理する職人タイプ。感情より事実を重視し、推しのアーカイブを完璧に構築する。冷静に見えるが、推しへの愛は誰より深い。', chips:['#データ収集職人', '#クールに管理', '#アーカイブ構築', '#冷静だけど愛は深い'], compat:[ {type:'ESFJ', emoji:'💜', label:'相性◎'}, {type:'ENFJ', emoji:'⚡', label:'沼注意'} ] },
+  ISFJ: { emoji:'🕯️', title:'陰から支える 守護型', subtitle:'THE SILENT PROTECTOR', desc:'表には出ないが、推しへの愛と知識は誰にも負けない。古参ファンとして推しの歴史を全部知っていて、静かに支え続ける。コミュニティを陰で守る縁の下の力持ち。', chips:['#陰の古参', '#推しの歴史を全部知ってる', '#静かに守る', '#縁の下の力持ち'], compat:[ {type:'ESFP', emoji:'💜', label:'相性◎'}, {type:'ENTP', emoji:'⚡', label:'沼注意'} ] },
+  ISTJ: { emoji:'📚', title:'記録・保管 職人型', subtitle:'THE ARCHIVE KEEPER', desc:'推しに関するあらゆる記録を保管・整理する職人中の職人。雑誌の切り抜きからSNS投稿まで全てアーカイブ。計画的に推し活をこなし、後悔のない推し活を実践する。', chips:['#記録が趣味', '#完璧アーカイブ', '#計画的推し活', '#後悔ゼロ'], compat:[ {type:'ESFP', emoji:'💜', label:'相性◎'}, {type:'ENFP', emoji:'⚡', label:'沼注意'} ] },
+};
+
+let currentQ = 0;
+let selected = null;
+let scores = { EI: 0, NS: 0, FT: 0, JP: 0 };
+const dimNames = { EI:'E / I', NS:'N / S', FT:'F / T', JP:'J / P' };
+const dimLabels = { EI:'発信 vs 潜伏', NS:'妄想 vs リアル', FT:'感情 vs 考察', JP:'計画 vs 衝動' };
+
+function startQuiz() {
+  document.getElementById('header').classList.add('hidden');
+  document.getElementById('quiz').classList.remove('hidden');
+  renderPips();
+  showQuestion();
+}
+
+function renderPips() {
+  const pips = document.getElementById('dim-pips');
+  pips.innerHTML = questions.map((q,i) =>
+    `<div class="dim-pip${i < currentQ ? ' active' : ''}"></div>`
+  ).join('');
+}
+
+function showQuestion() {
+  const q = questions[currentQ];
+  const dim = q.dim;
+  const color1 = dimColors[dim[0]];
+  const color2 = dimColors[dim[1]];
+
+  document.getElementById('dim-name-top').textContent = dimNames[dim];
+  document.getElementById('q-bar').style.background = `linear-gradient(90deg, ${color1}, ${color2})`;
+
+  const badge = document.getElementById('q-badge');
+  badge.style.background = `${color1}18`;
+  badge.style.color = color1;
+  badge.style.border = `1px solid ${color1}30`;
+  badge.textContent = `${dim[0]} / ${dim[1]} — ${dimLabels[dim]}`;
+
+  document.getElementById('q-icon').textContent = q.icon;
+  document.getElementById('q-text').textContent = q.text;
+
+  const choicesEl = document.getElementById('choices');
+  choicesEl.innerHTML = '';
+  const shuffled = [...q.choices].sort(() => Math.random() - 0.5);
+
+  shuffled.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.dataset.score = JSON.stringify(c.score);
+    btn.innerHTML = `<span class="choice-mark"></span><span>${c.text}</span>`;
+    btn.onclick = () => selectChoice(c.score, btn, color1);
+    choicesEl.appendChild(btn);
+  });
+
+  selected = null;
+  document.getElementById('btn-next').disabled = true;
+  renderPips();
+
+  const card = document.getElementById('question-card');
+  card.style.animation = 'none';
+  card.offsetHeight;
+  card.style.animation = 'slideUp .4s cubic-bezier(.4,0,.2,1) both';
+}
+
+function selectChoice(score, btn, color) {
+  document.querySelectorAll('.choice-btn').forEach(b => {
+    b.classList.remove('selected');
+    b.style.borderColor = '';
+    b.style.background = '';
+    const mark = b.querySelector('.choice-mark');
+    mark.textContent = '';
+    mark.style.background = '';
+    mark.style.borderColor = '';
+  });
+  btn.classList.add('selected');
+  btn.style.borderColor = color;
+  btn.style.background = `${color}12`;
+  const mark = btn.querySelector('.choice-mark');
+  mark.textContent = '✓';
+  mark.style.background = color;
+  mark.style.borderColor = color;
+  mark.style.color = '#fff';
+  selected = score;
+  document.getElementById('btn-next').disabled = false;
+}
+
+function nextQuestion() {
+  if (!selected) return;
+  Object.keys(selected).forEach(k => scores[k] += selected[k]);
+  currentQ++;
+  if (currentQ >= questions.length) showResult();
+  else showQuestion();
+}
+
+function getLetters() {
+  return (scores.EI >= 0 ? 'E' : 'I') +
+         (scores.NS >= 0 ? 'N' : 'S') +
+         (scores.FT >= 0 ? 'F' : 'T') +
+         (scores.JP >= 0 ? 'J' : 'P');
+}
+
+function showResult() {
+  document.getElementById('quiz').classList.add('hidden');
+  document.getElementById('result').classList.remove('hidden');
+
+  const code = getLetters();
+  const t = types[code];
+  const letters = code.split('');
+  const letterColors = letters.map(l => dimColors[l]);
+
+  // Big MBTI letters
+  const mbtiEl = document.getElementById('mbti-big');
+  mbtiEl.innerHTML = letters.map((l,i) =>
+    `<div class="mbti-letter-big" style="color:${letterColors[i]};background:${letterColors[i]}18">${l}</div>`
+  ).join('');
+
+  document.getElementById('res-emoji').textContent = t.emoji;
+  document.getElementById('res-title').textContent = t.title;
+  document.getElementById('res-subtitle').textContent = t.subtitle;
+
+  // Dimension bars
+  const dims = [
+    { pos: 'E', neg: 'I', val: scores.EI, max: 4 },
+    { pos: 'N', neg: 'S', val: scores.NS, max: 4 },
+    { pos: 'F', neg: 'T', val: scores.FT, max: 4 },
+    { pos: 'J', neg: 'P', val: scores.JP, max: 4 },
+  ];
+
+  document.getElementById('dim-bars').innerHTML = dims.map(d => {
+    const winner = d.val >= 0 ? d.pos : d.neg;
+    const loser = d.val >= 0 ? d.neg : d.pos;
+    const pct = Math.round((Math.abs(d.val) / d.max) * 100);
+    const color = dimColors[winner];
+    return `
+      <div class="dim-bar-row">
+        <div class="dim-bar-letter" style="color:${dimColors[d.pos]}">${d.pos}</div>
+        <div class="dim-bar-track">
+          <div class="dim-bar-fill" style="width:${pct}%;background:${color}"></div>
+        </div>
+        <div class="dim-bar-letter" style="color:${dimColors[d.neg]}">${d.neg}</div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('res-desc').textContent = t.desc;
+  document.getElementById('res-chips').innerHTML = t.chips.map(c =>
+    `<span class="t-chip">${c}</span>`).join('');
+
+  const compatEl = document.getElementById('compat-card');
+  compatEl.innerHTML = `
+    <div class="desc-section-title" style="margin-bottom:12px">COMPATIBILITY</div>
+    ${t.compat.map(c => `
+      <div class="compat-row">
+        <span class="compat-badge" style="background:${c.emoji==='💜'?'rgba(160,108,247,0.15)':'rgba(247,108,79,0.12)'};color:${c.emoji==='💜'?'#a06cf7':'#f76c4f'}">${c.label}</span>
+        <span style="font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:800">${c.type}</span>
+        <span style="font-size:14px">${c.emoji}</span>
+        <span style="font-size:12px;color:var(--muted)">${types[c.type]?.title || ''}</span>
+      </div>`).join('')}`;
+}
+
+function resetQuiz() {
+  currentQ = 0;
+  selected = null;
+  scores = { EI:0, NS:0, FT:0, JP:0 };
+  document.getElementById('result').classList.add('hidden');
+  document.getElementById('quiz').classList.remove('hidden');
+  showQuestion();
+}
+</script>
+</body>
+</html>
